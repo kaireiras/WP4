@@ -166,14 +166,9 @@ class RunOccupancyClassification extends Command
             $hasNewPrediction = true;
         }
 
-        if (! $hasNewPrediction) {
-            $this->line("Ruangan {$roomId} - Polling terbaru sudah diproses, dilewati.");
-            return;
-        }
-
         $apIdsLabel = implode(', ', array_map(fn ($p) => (string) $p->ap_id, $latestPolls));
 
-        // Kelola alert berdasarkan status ruangan gabungan
+        // Kelola alert berdasarkan status ruangan gabungan (tetap cek walau prediction ts sama agar alert tidak terlewat)
         if ($roomEval['level'] === OccupancyClassifier::LEVEL_CROWDED) {
             $existingActive = Alert::where('status', 'ACTIVE')
                 ->where('level', OccupancyClassifier::LEVEL_CROWDED)
@@ -211,6 +206,11 @@ class RunOccupancyClassification extends Command
                     'status' => 'RESOLVED',
                     'resolved_at' => now(),
                 ]);
+        }
+
+        if (! $hasNewPrediction) {
+            $this->line("Ruangan {$roomId} - Polling terbaru sudah diproses, dilewati.");
+            return;
         }
 
         if ($lastOccupancy) {
