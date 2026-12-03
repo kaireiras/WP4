@@ -124,6 +124,36 @@ services:
     healthcheck:
       disable: true
 
+  scheduler:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: crowd-detection-scheduler
+    restart: always
+    command: ["scheduler"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - APP_ENV=${APP_ENV:-production}
+      - DB_CONNECTION=${DB_CONNECTION:-mysql}
+      - DB_HOST=${DB_HOST:-127.0.0.1}
+      - DB_PORT=${DB_PORT:-3306}
+      - DB_DATABASE=${DB_DATABASE:-pmld}
+      - DB_USERNAME=${DB_USERNAME:-root}
+      - DB_PASSWORD=${DB_PASSWORD:-}
+      - REVERB_HOST=reverb
+      - REVERB_PORT=8080
+      - REVERB_SCHEME=http
+      - BROADCAST_CONNECTION=reverb
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - pmld-net
+    healthcheck:
+      disable: true
+
 networks:
   pmld-net:
     external: true
