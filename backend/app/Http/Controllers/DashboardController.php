@@ -181,15 +181,34 @@ class DashboardController extends Controller
 
         $apIds = $aps->pluck('ap_id')->all();
 
-        $latestPredictions = OccupancyPrediction::whereIn('ap_id', $apIds)
-            ->orderByDesc('ts')
+        $latestPredictionPerAp = DB::table('occupancy_predictions')
+            ->whereIn('ap_id', $apIds)
+            ->select('ap_id', DB::raw('MAX(ts) as max_ts'))
+            ->groupBy('ap_id');
+
+        $latestPredictions = DB::table('occupancy_predictions as op1')
+            ->joinSub($latestPredictionPerAp, 'op2', function ($join) {
+                $join->on('op1.ap_id', '=', 'op2.ap_id')
+                    ->on('op1.ts', '=', 'op2.max_ts');
+            })
+            ->whereIn('op1.ap_id', $apIds)
+            ->select('op1.ap_id', 'op1.level', 'op1.estimated_count', 'op1.ts')
             ->get()
             ->unique('ap_id')
             ->keyBy('ap_id');
 
-        $latestPolls = DB::table('poll_log')
+        $latestPollPerAp = DB::table('poll_log')
             ->whereIn('ap_id', $apIds)
-            ->orderByDesc('ts')
+            ->select('ap_id', DB::raw('MAX(ts) as max_ts'))
+            ->groupBy('ap_id');
+
+        $latestPolls = DB::table('poll_log as pl1')
+            ->joinSub($latestPollPerAp, 'pl2', function ($join) {
+                $join->on('pl1.ap_id', '=', 'pl2.ap_id')
+                    ->on('pl1.ts', '=', 'pl2.max_ts');
+            })
+            ->whereIn('pl1.ap_id', $apIds)
+            ->select('pl1.ap_id', 'pl1.poll_ok', 'pl1.n_clients', 'pl1.ts')
             ->get()
             ->unique('ap_id')
             ->keyBy('ap_id');
